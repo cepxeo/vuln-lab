@@ -19,6 +19,7 @@ async function req(method, url, body) {
 export const api = {
   login: (email, password) => req('POST', '/api/login', { email, password }),
   register: (email, password, display_name) => req('POST', '/api/register', { email, password, display_name }),
+  config: () => req('GET', '/api/config'),
   me: () => req('GET', '/api/me'),
   lists: () => req('GET', '/api/lists'),
   list: (id) => req('GET', '/api/lists/' + id),

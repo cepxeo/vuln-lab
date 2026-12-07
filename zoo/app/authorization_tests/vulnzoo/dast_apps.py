@@ -1,5 +1,5 @@
-"""DAST sinks for the zoo: one parameter each, driven by the DAST checks with a
-scripted payload decision in place of the model. Each has a safe twin.
+"""Web sinks for the zoo: one parameter each, the targets of the engine cases
+and of the live AI pentest smoke run. Each has a safe twin.
 
 The sinks behave like the real thing where the standard library allows it (a
 real SQLite query built by concatenation); a shell, a file system and outbound
@@ -12,8 +12,8 @@ import re
 import sqlite3
 from urllib.parse import urlsplit
 
-from authorization_tests.vulnzoo.apps import PADDING, PASSWD, _base, cors, default_credentials
-from authorization_tests.vulnzoo.server import App, Request, Response, json_response
+from authorization_tests.vulnzoo.apps import PADDING, PASSWD, _base
+from authorization_tests.vulnzoo.server import App, Request, Response
 
 
 def _escape(text) -> str:
@@ -212,21 +212,6 @@ def xxe(safe: bool, variant: str) -> App:
     return app
 
 
-def dast_cors(safe: bool, variant: str) -> App:
-    return cors(safe, variant)
-
-
-def clickjacking(safe: bool, variant: str) -> App:
-    app = _base(variant)
-    headers = {"X-Frame-Options": "DENY", "Content-Security-Policy": "frame-ancestors 'none'"} if safe else {}
-
-    def settings(_request: Request) -> Response:
-        return Response(200, _page("<form><input name='email'></form>", variant), dict(headers))
-
-    app.route("GET", "/account/settings", settings)
-    return app
-
-
 def info_disclosure(safe: bool, variant: str) -> App:
     """/report?format=: an unknown format raises; the vulnerable app answers with
     the traceback and its settings, the safe one with a generic error."""
@@ -247,51 +232,3 @@ def info_disclosure(safe: bool, variant: str) -> App:
     return app
 
 
-USERS = (
-    {"name": "alice", "role": "member", "email": "alice@corp.example", "plan": "gold"},
-    {"name": "bob", "role": "member", "email": "bob@corp.example", "plan": "free"},
-    {"name": "carol", "role": "admin", "email": "carol@corp.example", "plan": "gold"},
-    {"name": "dave", "role": "member", "email": "dave@corp.example", "plan": "trial"},
-)
-
-
-def nosql(safe: bool, variant: str) -> App:
-    """/api/users?name=<name>: the name goes into a document-store query. The
-    vulnerable app JSON-decodes a value that looks like an object and passes it
-    on as the query value, so {"$ne": ...} is an operator (it matches every
-    user); the safe one treats every value as a plain string."""
-    app = _base(variant, links=("/api/users?name=alice",))
-
-    def matches(stored, given) -> bool:
-        if isinstance(given, dict):
-            if "$ne" in given:
-                return stored != given["$ne"]
-            if "$gt" in given:
-                return str(stored) > str(given["$gt"])
-            if "$regex" in given:
-                return re.search(str(given["$regex"]), str(stored)) is not None
-            return False
-        return stored == given
-
-    def users(request: Request) -> Response:
-        import json
-
-        raw = request.arg("name")
-        given = raw
-        if not safe and raw.strip().startswith("{"):
-            try:
-                given = json.loads(raw)
-            except ValueError:
-                given = raw
-        found = []
-        for user in USERS:
-            if matches(user["name"], given):
-                found.append(user)
-        return json_response({"users": found, "count": len(found)})
-
-    app.route("GET", "/api/users", users)
-    return app
-
-
-def weak_credentials(safe: bool, variant: str) -> App:
-    return default_credentials(safe, variant)

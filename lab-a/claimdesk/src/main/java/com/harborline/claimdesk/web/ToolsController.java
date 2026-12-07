@@ -15,12 +15,19 @@ import java.util.Base64;
 @Controller
 public class ToolsController {
 
-    // Adjuster "notification preview": the supplied body is rendered through a
-    // Thymeleaf string template, so an expression in the body is evaluated
-    // server-side (template injection / SSTI).
+    // The template a preview shows when none is given. It is applied in code, not
+    // as @RequestParam(defaultValue = ...): Spring resolves ${...} in a
+    // defaultValue as a property placeholder, which turned every request without
+    // the parameter into a 500 and hid the endpoint's normal answer.
+    static final String DEFAULT_TEMPLATE = "Hello [[${name}]]";
+
+    // Adjuster "notification preview" (linked from the dashboard): the supplied
+    // body is rendered through a Thymeleaf string template, so an expression in
+    // the body is evaluated server-side (template injection / SSTI).
     @GetMapping("/tools/preview")
     @ResponseBody
-    public String preview(@RequestParam(defaultValue = "Hello [[${name}]]") String template) {
+    public String preview(@RequestParam(required = false) String template) {
+        if (template == null || template.isEmpty()) template = DEFAULT_TEMPLATE;
         TemplateEngine engine = new TemplateEngine();
         StringTemplateResolver r = new StringTemplateResolver();
         r.setTemplateMode(TemplateMode.TEXT);

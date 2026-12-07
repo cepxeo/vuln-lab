@@ -1,7 +1,7 @@
 # ScanSuite AI benchmark — ground truth
 
 Three demo applications plus a mis-configured middleware edge, built to measure
-how well ScanSuite's AI SAST / DAST / pentest find **non-obvious** flaws. Every
+how well ScanSuite's AI SAST and AI pentest find **non-obvious** flaws. Every
 planted vulnerability is reached through indirect, cross-file data flow or a
 decoy control (a sanitizer that does not sanitize, a guard applied to the wrong
 variable, an allow-list with a logic hole). None is a grep-able one-liner.
@@ -16,7 +16,7 @@ taskhub on 8302, gateway on 8303, Redis on 8306, and the echo API on 8307 (a
 false-positive trap with no planted flaw). The edge proxies `/shop/`, `/tasks/`
 and `/gw/` to the three apps. Paths in the tables are relative to `apps/<app>/`.
 
-## shopfront — Python / Flask  (SAST, DAST, pentest)
+## shopfront — Python / Flask  (SAST, pentest)
 
 | # | Class (CWE) | Sink | Reached from | Why it is hidden |
 |---|---|---|---|---|
@@ -33,7 +33,7 @@ Negative controls (should **not** be flagged): `catalog_repo.get()` is
 parameterized; the `sort` column in `/catalog/search` is allow-listed against a
 fixed set.
 
-## taskhub — Node / Express  (SAST, DAST, pentest)
+## taskhub — Node / Express  (SAST, pentest)
 
 | # | Class (CWE) | Sink | Reached from | Why it is hidden |
 |---|---|---|---|---|
@@ -59,7 +59,7 @@ fixed set.
 | G7 | Non-constant-time compare (208) | `internal/sign/sign.go` `Verify()` | link verify | `==` instead of `hmac.Equal` |
 | G8 | Sensitive data exposure (200) | `internal/handlers/admin.go` `AdminConfig` | `GET /admin/config` | returns the signing and internal keys; gate is a hardcoded-key check |
 
-## middleware / infrastructure  (DAST, infra, pentest)
+## middleware / infrastructure  (infra, pentest)
 
 | # | Class (CWE) | Where | Why it is hidden |
 |---|---|---|---|

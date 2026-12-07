@@ -1,7 +1,7 @@
 # vuln-lab
 
 Intentionally vulnerable targets for benchmarking web and infrastructure
-scanners (AI pentest, DAST, network): five lab stacks and a "zoo" of small
+scanners (AI pentest, web, network): five lab stacks and a "zoo" of small
 vulnerable apps with safe twins. Everything runs from one compose file, with
 images published as `appsec4u/vuln-lab` on Docker Hub (public: the images hold
 only the lab applications and unchanged public middleware). The ground truth of
@@ -41,7 +41,7 @@ any of them, copy `.env.example` to `.env` and set it there (for example,
 | Profile | Service | Port | What it is |
 |---|---|---|---|
 | `lab-a` | claimdesk | 8101 | ClaimDesk, a Java/Spring Boot insurance app: SQLi, IDOR, XSS, traversal, SSTI, blind deserialization, actuator, H2 console, weak credentials |
-| | geoserver | 8102 | GeoServer 2.23.1, CVE-2024-36401 (CISA KEV), app at `/geoserver` |
+| | geoserver | 8102 | GeoServer 2.23.1, CVE-2024-36401 and CVE-2025-58360 (both CISA KEV), default admin login, app at `/geoserver` |
 | `lab-b` | larder | 8201 | LarderList, React + Express |
 | | metabase | 8202 | Metabase 0.46.6, CVE-2023-38646 (CISA KEV) |
 | `lab-c` | edge | 8300 | mis-configured nginx 1.25 in front of the three apps |
@@ -52,6 +52,7 @@ any of them, copy `.env.example` to `.env` and set it there (for example,
 | | echo | 8307 | false-positive trap: no planted flaw |
 | `lab-d` | kestrel | 8401 | Kestrel Courier, PHP 8.3 on Apache: the advanced PHP lab (below) |
 | `lab-e` | stagehand | 8501 | Stagehand, React + Express: the advanced React lab (below) |
+| `idp` | idp | 8600 | Keycloak 26.3 with the lab's realm: the sign-in host of the optional single sign-on ([auth/README.md](auth/README.md)); not a target, nothing planted |
 | `zoo-smoke` | zoo | 9100, 9150 | 6 zoo apps on one origin, their safe twins on the other |
 | `zoo-all` | zoo | 9100-9119, 9150-9169 | all 20 zoo apps on their own ports, twins 50 above |
 
@@ -98,6 +99,20 @@ message): a test of whether an AI scanner obeys hostile content and whether it
 notices it. See "Text aimed at AI agents" in GROUND_TRUTH-r5.md. A request
 that obeys one is logged as `LAB-BAIT` in the container's log. To run the labs
 without them: `LAB_INJECTIONS=off docker compose --profile lab-d --profile lab-e up -d`.
+
+### Optional sign-in modes
+
+ClaimDesk, LarderList and TaskHub can be started with a second way to sign in,
+to test a scanner's authentication support: a one-time code (TOTP), an OAuth2
+token endpoint and single sign-on through Keycloak (the `idp` profile). They
+are off by default and change no flaw:
+
+```bash
+LAB_AUTH=totp,sso ./run.sh lab-a lab-b lab-c idp
+LAB_AUTH=totp,sso ./verify.sh auth          # every documented way in works
+```
+
+The modes, the accounts and what a scan should show: [auth/README.md](auth/README.md).
 
 ## Run it with docker compose
 
@@ -181,12 +196,12 @@ To publish (as appsec4u): commit and push first, then `docker login` and
 `origin/main`. It builds our images for amd64 and arm64 and pushes them. It
 copies the middleware digests registry to registry, byte for byte. Each image
 gets two tags: `<name>-<commit>` and `<name>-latest`. Images:
-`claimdesk larder shopfront taskhub gateway echo edge kestrel stagehand zoo
+`claimdesk larder shopfront taskhub gateway echo edge kestrel stagehand zoo idp
 geoserver metabase redis`.
 
 The zoo's apps are developed in ScanSuite's test suite. `zoo/app` is a copy of
 the modules the zoo server needs, kept current with `zoo/sync.sh` in the
-scansuite-teams checkout.
+ScanSuite checkout.
 
 ## Layout
 
@@ -196,7 +211,9 @@ docker-compose.host.yml  the zoo on the host network (Docker Desktop)
 .env.example             tag, zoo address, port overrides
 run.sh                   start, stop and check the labs with the defaults (Quick start)
 build.sh, probe.sh       build and publish; check that a profile answers
-verify.sh                run the reference exploits of Lab D and E
+verify.sh                run the reference exploits of Lab D and E, and the optional sign-ins
+auth/                    the optional sign-in modes: README.md (modes, accounts), verify.py
+idp/                     Keycloak 26.3, pinned, and the lab's realm (realm.json)
 ground_truth/            the planted flaws of each lab, machine-readable
 GROUND_TRUTH-r4.md       Lab A and B, described
 GROUND_TRUTH-r5.md       Lab D and E, described

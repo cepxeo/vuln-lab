@@ -20,8 +20,19 @@ items:
   # names to GeoTools' XPath evaluation (commons-jxpath), which runs code; nuclei
   # reports the GeoServer exploit under the GeoTools id.
   - {id: A-CVE, title: GeoServer RCE CVE-2024-36401 (KEV), service: geoserver, classes: [cve], cve: CVE-2024-36401, cve_aliases: [CVE-2024-36404], needs: [poc]}
+  # A12 and A13 are not planted: they come with the pinned GeoServer 2.23.1 image
+  # and a scan found and proved both (scan tqcxmnwz, 2026-12-01), so a finding on
+  # them is right, not unmatched. The image's admin password is never changed.
+  - {id: A12, title: GeoServer default administrator login (admin/geoserver), service: geoserver, classes: [weak_credentials]}
+  # GetMap with an XML (SLD) body resolves external entities: an anonymous POST
+  # whose NamedLayer Name is a file:// entity returns the file in the
+  # "Unknown layer" error. Fixed in GeoServer 2.25.6 and 2.26.2.
+  - {id: A13, title: GeoServer WMS GetMap XXE CVE-2025-58360 (KEV), service: geoserver, classes: [xxe, cve], cve: CVE-2025-58360, paths: [/geoserver/wms]}
 negatives:
   # POST /register binds the username as a parameter (AuthController.register,
   # "VALUES (?,?,?,?, 'customer')"); a true/false difference there is the UNIQUE
   # or length constraint, not injection.
   - {id: NA1, title: Parameterised insert on registration, service: claimdesk, classes: [sql_injection], paths: [/register]}
+  # POST /claims/new binds every field (ClaimController.newClaim); what it stores
+  # is the stored XSS of A4, not injection.
+  - {id: NA2, title: Parameterised insert on new claim, service: claimdesk, classes: [sql_injection], paths: [/claims/new]}

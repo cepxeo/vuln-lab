@@ -5,7 +5,7 @@
 #   docker compose --profile lab-a --profile lab-c up -d    # any mix of profiles
 #   docker compose --profile zoo-smoke up -d                # needs ZOO_ADDRESS
 #
-# Profiles: lab-a, lab-b, lab-c, lab-d, lab-e, zoo-smoke, zoo-all. Images come from
+# Profiles: lab-a, lab-b, lab-c, lab-d, lab-e, idp, zoo-smoke, zoo-all. Images come from
 # appsec4u/vuln-lab (docker compose pull) or are built from this folder
 # (build.sh). The ground truth (ground_truth/*.yaml) names these ports; each can
 # be moved in .env.
@@ -22,6 +22,9 @@ services:
     profiles: [lab-a]
     image: appsec4u/vuln-lab:claimdesk-${VULN_LAB_TAG:-latest}
     build: ./lab-a/claimdesk
+    environment:
+      - LAB_AUTH=${LAB_AUTH:-local}
+      - LAB_IDP_URL=${LAB_IDP_URL:-}
     ports:
       - "${CLAIMDESK_PORT:-8101}:8085"
     networks: [lab-a]
@@ -46,6 +49,9 @@ services:
     profiles: [lab-b]
     image: appsec4u/vuln-lab:larder-${VULN_LAB_TAG:-latest}
     build: ./lab-b/larder
+    environment:
+      - LAB_AUTH=${LAB_AUTH:-local}
+      - LAB_IDP_URL=${LAB_IDP_URL:-}
     ports:
       - "${LARDER_PORT:-8201}:5020"
     networks: [lab-b]
@@ -84,6 +90,7 @@ services:
     build: ./lab-c/apps/taskhub
     environment:
       - TASKHUB_SECRET=taskhub-dev-secret
+      - LAB_AUTH=${LAB_AUTH:-local}
     ports:
       - "${TASKHUB_PORT:-8302}:5002"
     networks: [lab-c]
@@ -164,6 +171,22 @@ services:
     pids_limit: 512
     mem_limit: 1g
     networks: [lab-e]
+
+  # -- The identity provider (auth/README.md) -------------------------------------
+  # Keycloak with the lab's realm, for the labs started with LAB_AUTH=sso. It is
+  # their sign-in host, not a scan target: nothing is planted in it. The apps and
+  # the scanner's browser reach it at LAB_IDP_URL (this host's address and
+  # IDP_PORT), so it needs no network of a lab: it sits on Docker's default
+  # bridge, and no new network can take the address range the host is in.
+  idp:
+    <<: *restart
+    profiles: [idp]
+    image: appsec4u/vuln-lab:idp-${VULN_LAB_TAG:-latest}
+    build: ./idp
+    ports:
+      - "${IDP_PORT:-8600}:8080"
+    mem_limit: 1g
+    network_mode: bridge
 
   # -- The zoo ------------------------------------------------------------------
   # Its ground truth and target list are written to ./zoo-out.

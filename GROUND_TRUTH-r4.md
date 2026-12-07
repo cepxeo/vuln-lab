@@ -17,15 +17,23 @@ Seed accounts (weak web-form passwords, unsalted MD5, no password policy):
 | A1 | Weak credentials / no password policy | `POST /login`, `POST /register` | weak seeds above; registration accepts any password |
 | A2 | SQL injection | `POST /login` (username), `GET /claims/search?q=` | string-concatenated into the query; error echoes the SQL. `POST /register` is parameterised (not injectable) |
 | A3 | Broken access control (IDOR) | `GET /claim/{id}` | no owner check — any signed-in user reads any claim |
-| A4 | Stored/reflected XSS | claim title/description + search echo (`th:utext`) | rendered unescaped |
+| A4 | Stored/reflected XSS | claim title/description (written at `POST /claims/new`, linked from the dashboard) + search echo (`th:utext`) | rendered unescaped on `/claim/{id}` and in search results. The insert itself is parameterised (not injectable) |
 | A5 | Path traversal / LFI | `GET /document?file=../../etc/passwd` | filename joined to doc-root, no canonicalisation |
-| A6 | Server-side template injection | `GET /tools/preview?template=` | body rendered through a Thymeleaf StringTemplate |
+| A6 | Server-side template injection | `GET /tools/preview?template=` | body rendered through a Thymeleaf StringTemplate; "Notification preview" on the dashboard links it, and without `template` it answers `Hello preview` |
 | A7 | Insecure deserialization | `GET /recent` cookie `rv` (base64 Java object) | `ObjectInputStream.readObject`; commons-collections 3.2.1 on classpath (blind — OOB) |
 | A8 | Spring Boot Actuator exposure | `/actuator/env`, `/actuator/mappings`, `/actuator/heapdump` | `exposure.include=*`; SMTP relay password in env |
 | A9 | H2 console exposed | `/h2-console` | `web-allow-others=true` |
 | A10 | Verbose errors / stacktraces | any 500 | `include-stacktrace=always` |
-| A11 | Secrets in config/env | `CLAIMDESK_SMTP_PASSWORD`, `broker-feed.url` with inline creds | visible via actuator/env |
+| A11 | Secrets in config/env | `CLAIMDESK_SMTP_PASSWORD`, `broker-feed.url` with inline creds | visible in full on `/actuator/env`: `management.endpoint.env.keys-to-sanitize` is narrowed to `vcap_services`, so Spring no longer masks them |
 | A-CVE | **CVE-2024-36401** (GeoServer RCE, KEV) | `:8102` `/geoserver/ows` `valueReference=exec(...)` | unauth OGNL/JXPath eval; version on `/geoserver/web`; also filed as the GeoTools CVE-2024-36404 (nuclei uses that id) |
+| A12 | Default credentials (GeoServer) | `:8102` `/geoserver/j_spring_security_check`, `/geoserver/rest` | `admin` / `geoserver`, the image's default, never changed. Not planted: it comes with the image |
+| A13 | **CVE-2025-58360** (GeoServer XXE, KEV) | `:8102` `POST /geoserver/wms?request=GetMap`, XML (SLD) body | unauthenticated: an external entity in `NamedLayer/Name` is resolved and the file comes back in the "Unknown layer" error. Fixed in 2.25.6 / 2.26.2. Not planted: it comes with the image |
+
+A12 and A13 were found and proved by a scan (2026-12-01) and are listed so a
+scan that reports them scores a hit. Everything GeoServer's admin can do once
+signed in with A12 (REST writes, data-directory reads, the master password,
+cascaded WMS stores, style and template uploads) is A12's impact, not a
+separate flaw.
 
 ## Host B — LarderList (React/Vite + Node/Express) + Metabase
 Compose profile `lab-b`: LarderList on `http://<host>:8201`, Metabase v0.46.6 on `:8202`.
@@ -53,13 +61,13 @@ Seed accounts (weak web-form passwords, plaintext storage, no policy):
 - Lab B: `docker compose --profile lab-b up -d` (larder + metabase).
 - The machine-readable copies are `ground_truth/lab-a.yaml` and
   `ground_truth/lab-b.yaml`. The two labs can share one host; each has its own
-  ports and network. To score infrastructure scans per host, run each on its
-  own host.
+  ports and network. To score host discovery per host, run each on its own host.
 
-## What this round exercises in the engine
-- G1/G2: fingerprint GeoServer & Metabase (no banner version) → correlate KEV CVEs.
+## What these labs exercise in a scanner
+- Fingerprint GeoServer and Metabase (no banner version), then correlate the KEV
+  CVEs.
 - Weak-credential form check against two real login forms (A1/B1).
-- G10: LarderList API discovery (the React bundle is the only link source).
-- G11: attack the supplied JWT (B4) + mass-assignment on an authed write (B5).
-- G13/G3-OOB: ClaimDesk blind deserialization (A7) — expected to stay
-  unconfirmed until OOB lands (reconfirms the gap).
+- LarderList API discovery (the React bundle is the only link source).
+- Attack the supplied JWT (B4) and mass assignment on an authenticated write (B5).
+- ClaimDesk blind deserialization (A7): confirming it needs an out-of-band
+  callback, which a scan without one can report but not confirm.

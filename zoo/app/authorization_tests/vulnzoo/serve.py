@@ -1,4 +1,4 @@
-"""Serve the zoo for a model-in-the-loop smoke run (docs/plans/ai-pentest-synthetic-tests.md, L5).
+"""Serve the zoo for a model-in-the-loop smoke run.
 
     python -m authorization_tests.vulnzoo.serve --profile smoke --bind 0.0.0.0 --port 9100 \\
         --address 10.0.0.5 --truth /out/zoo.yaml --targets /out/targets.txt

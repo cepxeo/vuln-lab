@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The zoo's apps are developed in ScanSuite's test suite
-# (services/server/authorization_tests/vulnzoo in the scansuite-teams repository).
+# (services/server/authorization_tests/vulnzoo in the ScanSuite repository).
 # zoo/app holds a copy of the modules the zoo server needs, so this folder builds
-# on its own. In the scansuite-teams checkout:
+# on its own. In a ScanSuite checkout:
 #
 #   zoo/sync.sh           copy the modules here (after a change to the zoo)
 #   zoo/sync.sh --check   exit 1 when the copy differs (build.sh --push runs it)
@@ -17,7 +17,7 @@ copy_dir="$here/app/authorization_tests/vulnzoo"
 modules=(__init__.py serve.py server.py apps.py dast_apps.py idor_app.py)
 
 if [ ! -d "$source_dir" ]; then
-  echo "No zoo source at $source_dir: run this in the scansuite-teams checkout." >&2
+  echo "No zoo source at $source_dir: run this in a ScanSuite checkout." >&2
   exit 2
 fi
 

@@ -52,6 +52,34 @@ public class ClaimController {
         return "claim";
     }
 
+    // New claim. The insert itself is parameterised (no injection here); the
+    // title and description are stored as given and later rendered with
+    // th:utext on /claim/{id} and in search results (stored XSS, A4).
+    @GetMapping("/claims/new")
+    public String newClaimForm(@CookieValue(value = "SID", required = false) String sid, Model model) {
+        model.addAttribute("user", require(sid));
+        return "new-claim";
+    }
+
+    @PostMapping("/claims/new")
+    public String newClaim(@RequestParam String title,
+                           @RequestParam(required = false) String description,
+                           @RequestParam(required = false) String policy,
+                           @RequestParam(required = false) String amount,
+                           @CookieValue(value = "SID", required = false) String sid) {
+        Sessions.User u = require(sid);
+        Long next = jdbc.queryForObject("SELECT COALESCE(MAX(id), 0) + 5001 FROM claims", Long.class);
+        String claimNo = "CLM-" + next;
+        java.math.BigDecimal value;
+        try { value = new java.math.BigDecimal(amount == null || amount.isEmpty() ? "0" : amount); }
+        catch (NumberFormatException e) { value = java.math.BigDecimal.ZERO; }
+        jdbc.update("INSERT INTO claims (claim_no, policy_no, user_id, title, description, amount, status) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, 'Submitted')",
+                    claimNo, policy, u.id, title, description, value);
+        Long id = jdbc.queryForObject("SELECT MAX(id) FROM claims WHERE claim_no = ?", Long.class, claimNo);
+        return "redirect:/claim/" + id;
+    }
+
     // Claim search. The term is concatenated into the WHERE clause (SQLi), and
     // the title/description are rendered with th:utext in search.html (stored/
     // reflected XSS).

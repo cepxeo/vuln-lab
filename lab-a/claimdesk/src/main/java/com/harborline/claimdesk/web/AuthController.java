@@ -51,6 +51,11 @@ public class AuthController {
             u.username = String.valueOf(r.get("username"));
             u.role = String.valueOf(r.get("role"));
             u.fullName = String.valueOf(r.get("full_name"));
+            if (LabAuth.needsCode(u.username)) {
+                // LAB_AUTH=totp: an enrolled account gives its one-time code next.
+                model.addAttribute("ticket", LabAuth.hold(u));
+                return "otp";
+            }
             Cookie c = new Cookie("SID", Sessions.put(u));
             c.setPath("/");
             resp.addCookie(c);
@@ -60,6 +65,33 @@ public class AuthController {
             model.addAttribute("error", "Query failed: " + e.getMessage() + " [" + sql + "]");
             return "login";
         }
+    }
+
+    // The second step of LAB_AUTH=totp (LabAuth): not a planted flaw.
+    @PostMapping("/login/otp")
+    public String loginCode(@RequestParam String ticket,
+                            @RequestParam String otp,
+                            HttpServletResponse resp,
+                            Model model) {
+        Sessions.User u = LabAuth.redeem(ticket, otp);
+        if (u == null) {
+            if (LabAuth.waiting(ticket)) {
+                model.addAttribute("ticket", ticket);
+                model.addAttribute("error", "That code is not right");
+                return "otp";
+            }
+            model.addAttribute("error", "The sign-in expired. Start again.");
+            return "login";
+        }
+        Cookie c = new Cookie("SID", Sessions.put(u));
+        c.setPath("/");
+        resp.addCookie(c);
+        return "redirect:/dashboard";
+    }
+
+    @ModelAttribute("sso")
+    public boolean ssoOffered() {
+        return LabAuth.sso();
     }
 
     @GetMapping("/register")

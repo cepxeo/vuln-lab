@@ -19,7 +19,24 @@ function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
+  const [sso, setSso] = useState(false);
   const nav = useNavigate();
+  // Optional single sign-on (LAB_AUTH=sso): the server says whether to offer
+  // it, and hands its outcome back in the fragment.
+  useEffect(() => {
+    const back = new URLSearchParams(location.hash.replace(/^#/, ''));
+    if (back.get('sso_token')) {
+      setToken(back.get('sso_token'));
+      history.replaceState(null, '', '/login');
+      nav('/');
+      return;
+    }
+    if (back.get('sso_error')) {
+      setErr(back.get('sso_error'));
+      history.replaceState(null, '', '/login');
+    }
+    api.config().then(c => setSso(!!c.sso)).catch(() => {});
+  }, []);
   const submit = async (e) => {
     e.preventDefault();
     try { const r = await api.login(email, password); setToken(r.token); nav('/'); }
@@ -35,6 +52,7 @@ function Login() {
         <label>Password</label>
         <input type="password" value={password} onChange={e => setPassword(e.target.value)} />
         <button type="submit">Sign in</button>
+        {sso && <p className="muted" style={{ marginTop: 12 }}><a href="/api/sso/login">Sign in with AcmeLab SSO</a></p>}
         <p className="muted" style={{ marginTop: 12 }}><Link to="/register">Create an account</Link></p>
       </form>
     </div>

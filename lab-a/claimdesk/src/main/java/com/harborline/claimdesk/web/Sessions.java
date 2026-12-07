@@ -14,9 +14,13 @@ public final class Sessions {
 
     private static final Map<String, User> STORE = new ConcurrentHashMap<>();
 
+    public static String newId() {
+        return Long.toHexString(Double.doubleToLongBits(Math.random())) +
+               Long.toHexString(System.nanoTime());
+    }
+
     public static String put(User u) {
-        String sid = Long.toHexString(Double.doubleToLongBits(Math.random())) +
-                     Long.toHexString(System.nanoTime());
+        String sid = newId();
         STORE.put(sid, u);
         return sid;
     }

@@ -18,7 +18,9 @@
 <body>
   <header>
     <div>ClaimDesk — <span th:text="${user.fullName}">User</span> (<span th:text="${user.role}">role</span>)</div>
-    <div><a href="/claims/search?q=">Search</a> &middot; <a href="/logout">Sign out</a></div>
+    <div><a href="/claims/new">New claim</a> &middot; <a href="/claims/search?q=">Search</a> &middot;
+      <a href="/tools/preview?template=Dear%20%5B%5B%24%7Bname%7D%5D%5D%2C%20your%20claim%20has%20been%20received.">Notification preview</a> &middot;
+      <a href="/logout">Sign out</a></div>
   </header>
   <div class="wrap">
     <form class="bar" method="get" action="/claims/search">

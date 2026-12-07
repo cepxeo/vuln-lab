@@ -1,0 +1,132 @@
+{
+  "realm": "acmelab",
+  "displayName": "AcmeLab single sign-on",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "bruteForceProtected": false,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 3600,
+  "ssoSessionMaxLifespan": 36000,
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
+  "clients": [
+    {
+      "clientId": "claimdesk",
+      "name": "Harborline ClaimDesk",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "V4Yy8hv4lPMZJnEgaNOA95",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["*"],
+      "webOrigins": ["*"]
+    },
+    {
+      "clientId": "larder-web",
+      "name": "LarderList",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "yy0loTny6fv9Nbs5aJkXjk",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["*"],
+      "webOrigins": ["*"]
+    },
+    {
+      "clientId": "larder-api",
+      "name": "LarderList API clients",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "OUKzWyWQVzyLSEgrxo2Y5B",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "cust1",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "cust1@example.test",
+      "firstName": "Test",
+      "lastName": "Customer One",
+      "credentials": [{"type": "password", "value": "NI30Py9cPLC29dV4gM8kR1", "temporary": false}]
+    },
+    {
+      "username": "cust2",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "cust2@example.test",
+      "firstName": "Test",
+      "lastName": "Customer Two",
+      "credentials": [
+        {"type": "password", "value": "sfaqgc735EFP1xXoHLUrUv", "temporary": false},
+        {
+          "type": "otp",
+          "userLabel": "lab authenticator",
+          "secretData": "{\"value\":\"LK4t5rdLInJ3ZijpvE3y\"}",
+          "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "username": "adjuster",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "desk@example.test",
+      "firstName": "Shared",
+      "lastName": "Desk",
+      "credentials": [{"type": "password", "value": "2jnJWMSwREvHX8h3HxQv3l", "temporary": false}]
+    },
+    {
+      "username": "demo",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "demo@larder.test",
+      "firstName": "Demo",
+      "lastName": "User",
+      "credentials": [{"type": "password", "value": "foNXIY1Lg558aKfbASEdKC", "temporary": false}]
+    },
+    {
+      "username": "guest",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "guest@larder.test",
+      "firstName": "Guest",
+      "lastName": "User",
+      "credentials": [{"type": "password", "value": "p2zQHF2I7YJQJRqirYYBKG", "temporary": false}]
+    },
+    {
+      "username": "chef",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "chef@larder.test",
+      "firstName": "Head",
+      "lastName": "Chef",
+      "credentials": [
+        {"type": "password", "value": "1LNqReosMx3eWDtHlMvpB8", "temporary": false},
+        {
+          "type": "otp",
+          "userLabel": "lab authenticator",
+          "secretData": "{\"value\":\"LK4t5rdLInJ3ZijpvE3y\"}",
+          "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"
+        }
+      ]
+    }
+  ]
+}

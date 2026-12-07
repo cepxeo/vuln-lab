@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <title>ClaimDesk — One-time code</title>
+  <style>
+    body{font-family:system-ui,Arial,sans-serif;background:#eef2f6;margin:0}
+    .card{max-width:360px;margin:8vh auto;background:#fff;padding:28px 30px;border-radius:10px;box-shadow:0 2px 14px rgba(0,0,0,.08)}
+    h1{font-size:20px;color:#0f3d61;margin:0 0 4px}
+    .sub{color:#6b7a88;font-size:13px;margin-bottom:18px}
+    label{display:block;font-size:13px;color:#33434f;margin:10px 0 4px}
+    input{width:100%;padding:9px 10px;border:1px solid #cdd7df;border-radius:6px;box-sizing:border-box}
+    button{width:100%;margin-top:16px;padding:10px;background:#0f6fc5;color:#fff;border:0;border-radius:6px;font-size:15px;cursor:pointer}
+    .err{background:#fde8e8;color:#9b2c2c;padding:8px 10px;border-radius:6px;font-size:13px;margin-bottom:12px}
+    a{color:#0f6fc5;font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Harborline ClaimDesk</h1>
+    <div class="sub">Enter the code from your authenticator app</div>
+    <div class="err" th:if="${error}" th:text="${error}"></div>
+    <form method="post" action="/login/otp">
+      <input type="hidden" name="ticket" th:value="${ticket}"/>
+      <label for="otp">One-time code</label>
+      <input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"/>
+      <button type="submit">Verify</button>
+    </form>
+    <p style="margin-top:14px"><a href="/login">Back to sign in</a></p>
+  </div>
+</body>
+</html>

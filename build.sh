@@ -14,7 +14,7 @@
 #   --tag <tag>                    another tag than the commit (local builds only)
 #
 # Names: claimdesk larder shopfront taskhub gateway echo edge kestrel stagehand
-#        zoo (built here),
+#        zoo idp (built here; idp is Keycloak, pinned, plus the lab's realm),
 #        geoserver metabase redis (upstream, pinned in their Dockerfile).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -23,7 +23,7 @@ REPO=appsec4u/vuln-lab
 PLATFORMS=linux/amd64,linux/arm64
 BUILDER=vuln-lab
 
-BUILT=(claimdesk larder shopfront taskhub gateway echo edge kestrel stagehand zoo)
+BUILT=(claimdesk larder shopfront taskhub gateway echo edge kestrel stagehand zoo idp)
 COPIED=(geoserver metabase redis)
 
 context_of() {
@@ -35,6 +35,7 @@ context_of() {
     kestrel) echo lab-d/kestrel ;;
     stagehand) echo lab-e/stagehand ;;
     zoo) echo zoo ;;
+    idp) echo idp ;;
     geoserver) echo lab-a/geoserver ;;
     metabase) echo lab-b/metabase ;;
     redis) echo lab-c/redis ;;
@@ -94,7 +95,7 @@ if [ "$mode" = push ]; then
     echo "Uncommitted changes in this folder: commit and push them first." >&2
     exit 1
   fi
-  # In the scansuite-teams checkout, the zoo copy must match the zoo it came from.
+  # In a ScanSuite checkout, the zoo copy must match the zoo it came from.
   if [ -d ../../services/server/authorization_tests/vulnzoo ]; then
     zoo/sync.sh --check
   fi

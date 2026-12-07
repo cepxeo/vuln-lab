@@ -35,7 +35,7 @@ redis_ping() {
   else echo "FAIL cache redis://$host:$1: no PONG"; failed=1; fi
 }
 
-[ $# -gt 0 ] || { echo "usage: $0 <profile>... (lab-a lab-b lab-c lab-d lab-e zoo-smoke zoo-all)" >&2; exit 2; }
+[ $# -gt 0 ] || { echo "usage: $0 <profile>... (lab-a lab-b lab-c lab-d lab-e idp zoo-smoke zoo-all)" >&2; exit 2; }
 for profile in "$@"; do
   case "$profile" in
     lab-a)
@@ -61,6 +61,9 @@ for profile in "$@"; do
     lab-e)
       http stagehand "${STAGEHAND_PORT:-8501}" /
       http stagehand-config "${STAGEHAND_PORT:-8501}" /app-config.json "apiBase"
+      ;;
+    idp)
+      http idp "${IDP_PORT:-8600}" /realms/acmelab/.well-known/openid-configuration "acmelab"
       ;;
     zoo-smoke)
       http zoo "${ZOO_PORT:-9100}" /

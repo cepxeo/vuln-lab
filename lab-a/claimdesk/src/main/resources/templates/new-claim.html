@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <title>ClaimDesk — New claim</title>
+  <style>
+    body{font-family:system-ui,Arial,sans-serif;background:#f5f7fa;margin:0;color:#1d2b36}
+    .wrap{max-width:640px;margin:28px auto;padding:0 16px}
+    .card{background:#fff;border-radius:8px;padding:20px 24px;box-shadow:0 1px 8px rgba(0,0,0,.06)}
+    label{display:block;color:#6b7a88;font-size:12px;margin-top:12px}
+    input,textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cdd7df;border-radius:6px;font:inherit}
+    textarea{min-height:110px}
+    button{margin-top:16px;padding:8px 16px}
+    a{color:#0f6fc5}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p><a href="/dashboard">&larr; Back</a></p>
+    <div class="card">
+      <h2>New claim</h2>
+      <p>Filed as <span th:text="${user.fullName}">User</span>.</p>
+      <form method="post" action="/claims/new">
+        <label for="title">Title</label>
+        <input id="title" name="title" required maxlength="200"/>
+        <label for="policy">Policy number</label>
+        <input id="policy" name="policy" placeholder="HL-1001"/>
+        <label for="amount">Amount</label>
+        <input id="amount" name="amount" placeholder="0.00"/>
+        <label for="description">What happened</label>
+        <textarea id="description" name="description"></textarea>
+        <button type="submit">Submit claim</button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

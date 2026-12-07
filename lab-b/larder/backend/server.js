@@ -8,6 +8,7 @@ const https = require('https');
 const path = require('path');
 const fs = require('fs');
 const Database = require('better-sqlite3');
+const sso = require('./sso');
 
 const app = express();
 app.use(express.json());
@@ -50,6 +51,8 @@ const seedUsers = [
 ];
 const insUser = db.prepare('INSERT INTO users(email,password,display_name,role) VALUES (?,?,?,?)');
 seedUsers.forEach(u => insUser.run(...u));
+// LAB_AUTH=sso only: the account a client-credentials token acts as (sso.js).
+if (sso.ON) insUser.run(sso.SERVICE_EMAIL, crypto.randomBytes(24).toString('hex'), 'API client', 'member');
 
 db.prepare('INSERT INTO lists(owner_id,name,notes,shared_pin) VALUES (?,?,?,?)')
   .run(1, 'Admin pantry', 'Restock paper + cleaning', '0000');
@@ -90,10 +93,21 @@ function auth(req, res, next) {
   const hdr = req.headers['authorization'] || '';
   const tok = hdr.replace(/^Bearer\s+/i, '');
   const payload = verifyToken(tok);
-  if (!payload) return res.status(401).json({ error: 'unauthenticated' });
-  req.user = payload;
-  next();
+  if (payload) { req.user = payload; return next(); }
+  if (!sso.ON) return res.status(401).json({ error: 'unauthenticated' });
+  // LAB_AUTH=sso (sso.js): an access token of the lab's identity provider.
+  sso.userOfToken(db, tok).then((user) => {
+    if (!user) return res.status(401).json({ error: 'unauthenticated' });
+    req.user = user;
+    next();
+  }).catch(() => res.status(401).json({ error: 'unauthenticated' }));
 }
+
+// ------------------------------------------------- single sign-on (optional)
+// LAB_AUTH=sso (sso.js, auth/README.md); not a planted flaw. The page asks
+// /api/config whether to offer it.
+app.get('/api/config', (req, res) => res.json({ sso: sso.ON }));
+sso.routes(app, db, signToken);
 
 // -------------------------------------------------------------------- auth
 // Login builds the SQL by string concatenation (SQL injection) and accepts any

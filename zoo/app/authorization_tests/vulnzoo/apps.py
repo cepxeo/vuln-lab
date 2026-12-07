@@ -295,7 +295,7 @@ def prototype_gadget(safe: bool, variant: str) -> App:
 def mass_assignment(safe: bool, variant: str) -> App:
     node = _Node()
     if variant == "rescan":
-        # An earlier scan left its fixed marker behind (refactor plan 2, B12).
+        # An earlier scan left its fixed marker behind.
         node.principal["role"] = "scansuite_ma_role"
     app = _base(variant)
 
