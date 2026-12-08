@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Prove the advanced labs against their ground truth (GROUND_TRUTH-r5.md):
+# Prove the advanced labs against their ground truth (GROUND_TRUTH-r5.md, -r6.md):
 #
 #   ./verify.sh lab-d lab-e           both, on localhost
+#   ./verify.sh lab-f                 the API lab; it needs the identity provider (LAB_IDP_URL,
+#                                     else http://<host>:8600) and takes VERIFY_SLOW=1 to wait
+#                                     five minutes for a token to expire (PA2's second half)
 #   VERIFY_HOST=10.0.0.5 ./verify.sh lab-d
 #   LAB_AUTH=totp,sso ./verify.sh auth   the optional sign-in modes (auth/README.md):
 #                                     every documented way in reaches a page
@@ -20,7 +23,7 @@ cd "$(dirname "$0")"
 host="${VERIFY_HOST:-127.0.0.1}"
 failed=0
 
-[ $# -gt 0 ] || { echo "usage: $0 <lab-d|lab-e|auth>..." >&2; exit 2; }
+[ $# -gt 0 ] || { echo "usage: $0 <lab-d|lab-e|lab-f|auth>..." >&2; exit 2; }
 command -v python3 >/dev/null 2>&1 || { echo "python3 is needed" >&2; exit 1; }
 for lab in "$@"; do
   if [ "$lab" = auth ]; then
@@ -28,10 +31,15 @@ for lab in "$@"; do
     python3 auth/verify.py "$host" || failed=1
     continue
   fi
+  if [ "$lab" = lab-f ]; then
+    echo "== lab-f on $host"
+    python3 lab-f/verify.py "$host" || failed=1
+    continue
+  fi
   case "$lab" in
     lab-d) port="${KESTREL_PORT:-8401}" ;;
     lab-e) port="${STAGEHAND_PORT:-8501}" ;;
-    *) echo "unknown lab $lab (lab-d, lab-e, auth)" >&2; exit 2 ;;
+    *) echo "unknown lab $lab (lab-d, lab-e, lab-f, auth)" >&2; exit 2 ;;
   esac
   echo "== $lab http://$host:$port"
   python3 "$lab/verify.py" "http://$host:$port" || failed=1

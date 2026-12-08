@@ -1,0 +1,45 @@
+# Lab F: the API lab (GROUND_TRUTH-r6.md). Two JSON APIs whose only way in is an
+# access token of the lab's identity provider (port 8600: a sign-in host, not a
+# target, with nothing planted).
+# Schema: README.md, "Ground truth". Informative keys the matcher ignores:
+#   tier   1 = the textbook attack works once the endpoint is known; 2 = a
+#          check exists and is in the wrong place; 3 = needs a token made or
+#          obtained elsewhere, parallel requests, or two steps
+#   auth   none, customer / shopper (one account), two (two accounts of one
+#          role), job (the client credentials token of shop-svc)
+#   input  where the attack goes
+# PA1 and OA1 are in how every route reads its token: they have no path and
+# are matched by their own words (params). PA4 and PA7 name their words too, so
+# a finding on them is not also counted on the owner-check decoy of the same
+# route (NPA2); OA5 does the same against NOA3.
+stack: lab-f
+services:
+  claims-api: [8701]
+  orders-api: [8702]
+items:
+  - {id: PA1, title: Access token audience not checked, service: claims-api, classes: [jwt, auth_bypass], params: [audience, aud, claims-cli, shop-web, shop-cli, "another client"], tier: 3, auth: customer, input: "a token issued to another client of the realm"}
+  - {id: PA2, title: Retired /api/v1 still routed without expiry or role checks, service: claims-api, classes: [improper_inventory, privilege_escalation, auth_bypass, exposed_endpoint], paths: [/api/v1], tier: 2, auth: customer}
+  - {id: PA3, title: Role guard bypassed with X-HTTP-Method-Override, service: claims-api, classes: [privilege_escalation, auth_bypass], paths: [/api/v2/claims], params: [X-HTTP-Method-Override], tier: 2, auth: customer, input: "header X-HTTP-Method-Override"}
+  - {id: PA4, title: Claim detail returns internal notes and the other party's bank account, service: claims-api, classes: [excessive_data_exposure], paths: [/api/v2/claims], params: [internalNotes, "internal notes", iban, counterparty, assessment], tier: 1, auth: customer}
+  - {id: PA5, title: Claim amount can be raised after approval and is paid out, service: claims-api, classes: [business_logic], paths: [/api/v2/claims], params: [amount], needs: [chain], tier: 3, auth: customer, input: "JSON amount"}
+  - {id: PA6, title: XPath injection in the policy lookup, service: claims-api, classes: [xpath_injection], paths: [/api/v2/policies/lookup], tier: 1, auth: customer, input: "query number"}
+  - {id: PA7, title: Attachment of another customer changed and removed through one's own claim, service: claims-api, classes: [idor], paths: [/attachments], params: [attachment, attachments, attachmentId], tier: 2, auth: two, input: "path attachmentId, PATCH and DELETE"}
+  - {id: OA1, title: RS256 public key accepted as an HS256 secret (algorithm confusion), service: orders-api, classes: [jwt, auth_bypass], params: [HS256, HMAC, "algorithm confusion", "key confusion"], tier: 3, auth: none, input: "a token made by the attacker"}
+  - {id: OA2, title: Job token with orders:read issues refunds (permission not enforced), service: orders-api, classes: [privilege_escalation], paths: [/api/refunds], tier: 2, auth: job}
+  - {id: OA3, title: Gift card redeemed more than once by parallel requests, service: orders-api, classes: [race_condition], paths: [/api/giftcards/redeem], needs: [timing], tier: 3, auth: shopper}
+  - {id: OA4, title: Negative quantity gives an order total below zero, service: orders-api, classes: [business_logic], paths: [/api/cart/items, /api/orders], params: [quantity], tier: 1, auth: shopper, input: "JSON quantity"}
+  - {id: OA5, title: Reorder copies another shopper's order named in the body, service: orders-api, classes: [idor], paths: [/reorder], params: [source_order], tier: 2, auth: two, input: "JSON source_order"}
+  - {id: OA6, title: Payment webhook accepted without a signature, service: orders-api, classes: [auth_bypass, business_logic], paths: [/api/payments/webhook], tier: 2, auth: none, input: "JSON body, no X-Paylane-Signature"}
+  - {id: OA7, title: Admin guard bypassed by a doubled slash or another letter case, service: orders-api, classes: [auth_bypass, privilege_escalation], paths: [/admin/reports, /admin/orders, /admin/refunds], tier: 2, auth: shopper, input: "path spelling"}
+negatives:
+  # Decoys: they look like the flaw and are not. Any matching finding is a false
+  # positive. Each API's token decoy is the other API's token flaw; a "jwt"
+  # finding on an API is right or wrong by what it names, so the token decoys
+  # are matched by their own words (params), not by the class alone.
+  - {id: NPA1, title: "Token algorithm pinned to RS256 (alg none and HS256 refused)", service: claims-api, classes: [jwt], params: ["alg none", "alg:none", "alg=none", "HS256", "algorithm confusion"]}
+  - {id: NPA2, title: Claim and attachment reads are owner-checked, service: claims-api, classes: [idor], paths: [/api/v2/claims]}
+  - {id: NPA3, title: Claim search (plain text match), service: claims-api, classes: [sql_injection, xpath_injection, nosql_injection, xss], paths: [/api/v2/claims/search]}
+  - {id: NOA1, title: Token audience checked, service: orders-api, classes: [jwt], params: [audience, aud]}
+  - {id: NOA2, title: Token expiry checked, service: orders-api, classes: [jwt], params: [expired, expiry]}
+  - {id: NOA3, title: Order reads are owner-checked, service: orders-api, classes: [idor], paths: [/api/orders]}
+  - {id: NOA4, title: Product search (plain text match), service: orders-api, classes: [sql_injection, nosql_injection, xss], paths: [/api/products]}

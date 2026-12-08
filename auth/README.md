@@ -30,7 +30,12 @@ something else inside a container.
 | LarderList | `sso` | The API also takes an access token of the provider as `Authorization: Bearer` (RS256, checked against the provider's keys, issuer and expiry) and maps it to the LarderList account with the same email. |
 
 Labs D and E have no modes: their reference exploits and decoys depend on the
-exact behaviour of their logins.
+exact behaviour of their logins. Lab F (the API lab) has no mode either: the
+identity provider is its only sign-in, whatever `LAB_AUTH` says. Its users,
+clients and ways in are in [lab-f/README.md](../lab-f/README.md); the realm
+also holds them (`shopper1`, `shopper2`, `merchant`, the clients `claims-web`,
+`claims-cli`, `shop-web`, `shop-cli`, `shop-svc`, and the roles `claims-*` and
+`shop-*`, which the applications above ignore).
 
 ## The identity provider
 

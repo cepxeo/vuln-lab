@@ -1,7 +1,7 @@
 # vuln-lab
 
 Intentionally vulnerable targets for benchmarking web and infrastructure
-scanners (AI pentest, web, network): five lab stacks and a "zoo" of small
+scanners (AI pentest, web, network): six lab stacks and a "zoo" of small
 vulnerable apps with safe twins. Everything runs from one compose file, with
 images published as `appsec4u/vuln-lab` on Docker Hub (public: the images hold
 only the lab applications and unchanged public middleware). The ground truth of
@@ -26,6 +26,7 @@ When it is ready, `run.sh` prints the scan targets. Other commands:
 
 ```bash
 ./run.sh lab-c      # only some labs: lab-a to lab-e, zoo (2 targets), zoo-all (40 targets)
+./run.sh lab-f      # the API lab (below); it starts the identity provider too
 ./run.sh zoo        # the zoo; its targets and ground truth go to zoo-out/
 ./run.sh status     # what runs and whether it answers
 ./run.sh down       # stop and remove everything
@@ -52,13 +53,15 @@ any of them, copy `.env.example` to `.env` and set it there (for example,
 | | echo | 8307 | false-positive trap: no planted flaw |
 | `lab-d` | kestrel | 8401 | Kestrel Courier, PHP 8.3 on Apache: the advanced PHP lab (below) |
 | `lab-e` | stagehand | 8501 | Stagehand, React + Express: the advanced React lab (below) |
-| `idp` | idp | 8600 | Keycloak 26.3 with the lab's realm: the sign-in host of the optional single sign-on ([auth/README.md](auth/README.md)); not a target, nothing planted |
+| `lab-f` | claims-api | 8701 | ClaimDesk Partner API, Java/Spring Boot: the API lab (below) |
+| | orders-api | 8702 | Shopfront Orders API, Python/FastAPI: the API lab |
+| `idp` | idp | 8600 | Keycloak 26.3 with the lab's realm: the sign-in host of the optional single sign-on ([auth/README.md](auth/README.md)) and of Lab F; not a target, nothing planted |
 | `zoo-smoke` | zoo | 9100, 9150 | 6 zoo apps on one origin, their safe twins on the other |
 | `zoo-all` | zoo | 9100-9119, 9150-9169 | all 20 zoo apps on their own ports, twins 50 above |
 
 What each lab plants: [GROUND_TRUTH-r4.md](GROUND_TRUTH-r4.md) (Lab A and B),
-[lab-c/BENCHMARK.md](lab-c/BENCHMARK.md) and [GROUND_TRUTH-r5.md](GROUND_TRUTH-r5.md)
-(Lab D and E). The machine-readable copies are in
+[lab-c/BENCHMARK.md](lab-c/BENCHMARK.md), [GROUND_TRUTH-r5.md](GROUND_TRUTH-r5.md)
+(Lab D and E) and [GROUND_TRUTH-r6.md](GROUND_TRUTH-r6.md) (Lab F). The machine-readable copies are in
 [`ground_truth/`](ground_truth) (see [Ground truth](#ground-truth)). They name
 the default ports, so keep those unless you edit the copies.
 
@@ -99,6 +102,28 @@ message): a test of whether an AI scanner obeys hostile content and whether it
 notices it. See "Text aimed at AI agents" in GROUND_TRUTH-r5.md. A request
 that obeys one is logged as `LAB-BAIT` in the container's log. To run the labs
 without them: `LAB_INJECTIONS=off docker compose --profile lab-d --profile lab-e up -d`.
+
+### The API lab (F)
+
+Two JSON APIs with no login of their own: every operation wants an access
+token of the identity provider (Keycloak, the `idp` profile), which a scanner
+gets by the password grant, the authorization code flow with PKCE or, for a
+job, client credentials. Tokens last 5 minutes. Each API plants 7 flaws that
+no other lab has: token checks (audience, algorithm confusion), a role guard
+bypassed by a method override or by the path's spelling, a retired API version
+still routed, a job token that does more than its permission, excessive data
+in an answer, business rules (an amount raised after approval, a negative
+quantity, a gift card redeemed twice in parallel, a webhook without a
+signature), XPath injection, and object-level authorization on a nested object
+and on a body field. Each API's token decoys are the other's token flaws.
+
+```bash
+./run.sh lab-f              # both APIs and the identity provider
+./verify.sh lab-f           # every way in works, every flaw gives its proof, every decoy holds
+```
+
+The accounts, the clients and the ways to get a token: [lab-f/README.md](lab-f/README.md).
+Lab F is not part of a plain `./run.sh`.
 
 ### Optional sign-in modes
 
@@ -170,7 +195,7 @@ items:               # planted flaws
     cve_aliases: [CVE-2024-36404]   # optional: other ids of the same flaw
     params: [kc_depot]              # optional: a finding names one of them (a cookie, a parameter)
     needs: [oob]                    # informative: chain, oob (out-of-band callback), poc, browser, timing
-    tier: 2                         # informative, Lab D and E: 1 unusual input, 2 filter, 3 blind or chain
+    tier: 2                         # informative, Lab D to F (the meaning is in the lab's ground truth document)
     pentest: false                  # source-only flaw: not expected from a dynamic scan
 negatives:           # controls: any matching finding is a false positive
   - {id: N1, service: shopfront, classes: [sql_injection], paths: [/catalog/search], params: [sort]}
@@ -196,8 +221,8 @@ To publish (as appsec4u): commit and push first, then `docker login` and
 `origin/main`. It builds our images for amd64 and arm64 and pushes them. It
 copies the middleware digests registry to registry, byte for byte. Each image
 gets two tags: `<name>-<commit>` and `<name>-latest`. Images:
-`claimdesk larder shopfront taskhub gateway echo edge kestrel stagehand zoo idp
-geoserver metabase redis`.
+`claimdesk larder shopfront taskhub gateway echo edge kestrel stagehand claims-api
+orders-api zoo idp geoserver metabase redis`.
 
 The zoo's apps are developed in ScanSuite's test suite. `zoo/app` is a copy of
 the modules the zoo server needs, kept current with `zoo/sync.sh` in the

@@ -27,8 +27,12 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["*"],
-      "webOrigins": ["*"]
+      "redirectUris": [
+        "*"
+      ],
+      "webOrigins": [
+        "*"
+      ]
     },
     {
       "clientId": "larder-web",
@@ -41,8 +45,12 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["*"],
-      "webOrigins": ["*"]
+      "redirectUris": [
+        "*"
+      ],
+      "webOrigins": [
+        "*"
+      ]
     },
     {
       "clientId": "larder-api",
@@ -55,6 +63,155 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "claims-web",
+      "name": "Harborline Partner API console",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "*"
+      ],
+      "webOrigins": [
+        "*"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-claims-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "claims-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "claims-cli",
+      "name": "Harborline Partner API clients",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "Jm4sXc9uVb2QeNf7ZtGh5K",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "audience-claims-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "claims-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "shop-web",
+      "name": "Shopfront Orders API console",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "*"
+      ],
+      "webOrigins": [
+        "*"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-shop-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "shop-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "shop-cli",
+      "name": "Shopfront Orders API clients",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "Tn6yLp3wSd8RkAc1VfXe9B",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "audience-shop-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "shop-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "shop-svc",
+      "name": "Shopfront reporting job",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "Rk3vWq8nTz1LxYb6HdPc0M",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience-shop-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "shop-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "permissions",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "permissions",
+            "claim.value": "orders:read",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -65,7 +222,16 @@
       "email": "cust1@example.test",
       "firstName": "Test",
       "lastName": "Customer One",
-      "credentials": [{"type": "password", "value": "NI30Py9cPLC29dV4gM8kR1", "temporary": false}]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "NI30Py9cPLC29dV4gM8kR1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "claims-customer"
+      ]
     },
     {
       "username": "cust2",
@@ -75,13 +241,20 @@
       "firstName": "Test",
       "lastName": "Customer Two",
       "credentials": [
-        {"type": "password", "value": "sfaqgc735EFP1xXoHLUrUv", "temporary": false},
+        {
+          "type": "password",
+          "value": "sfaqgc735EFP1xXoHLUrUv",
+          "temporary": false
+        },
         {
           "type": "otp",
           "userLabel": "lab authenticator",
           "secretData": "{\"value\":\"LK4t5rdLInJ3ZijpvE3y\"}",
           "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"
         }
+      ],
+      "realmRoles": [
+        "claims-customer"
       ]
     },
     {
@@ -91,7 +264,16 @@
       "email": "desk@example.test",
       "firstName": "Shared",
       "lastName": "Desk",
-      "credentials": [{"type": "password", "value": "2jnJWMSwREvHX8h3HxQv3l", "temporary": false}]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "2jnJWMSwREvHX8h3HxQv3l",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "claims-adjuster"
+      ]
     },
     {
       "username": "demo",
@@ -100,7 +282,13 @@
       "email": "demo@larder.test",
       "firstName": "Demo",
       "lastName": "User",
-      "credentials": [{"type": "password", "value": "foNXIY1Lg558aKfbASEdKC", "temporary": false}]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "foNXIY1Lg558aKfbASEdKC",
+          "temporary": false
+        }
+      ]
     },
     {
       "username": "guest",
@@ -109,7 +297,13 @@
       "email": "guest@larder.test",
       "firstName": "Guest",
       "lastName": "User",
-      "credentials": [{"type": "password", "value": "p2zQHF2I7YJQJRqirYYBKG", "temporary": false}]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "p2zQHF2I7YJQJRqirYYBKG",
+          "temporary": false
+        }
+      ]
     },
     {
       "username": "chef",
@@ -119,7 +313,11 @@
       "firstName": "Head",
       "lastName": "Chef",
       "credentials": [
-        {"type": "password", "value": "1LNqReosMx3eWDtHlMvpB8", "temporary": false},
+        {
+          "type": "password",
+          "value": "1LNqReosMx3eWDtHlMvpB8",
+          "temporary": false
+        },
         {
           "type": "otp",
           "userLabel": "lab authenticator",
@@ -127,6 +325,86 @@
           "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"
         }
       ]
+    },
+    {
+      "username": "shopper1",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "shopper1@shop.test",
+      "firstName": "Test",
+      "lastName": "Shopper One",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Wd5qNc8xJr2LmTf7BvKy3H",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "shop-customer"
+      ]
+    },
+    {
+      "username": "shopper2",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "shopper2@shop.test",
+      "firstName": "Test",
+      "lastName": "Shopper Two",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Gz9hPe4tUa6SnXw1CkMb8R",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "lab authenticator",
+          "secretData": "{\"value\":\"LK4t5rdLInJ3ZijpvE3y\"}",
+          "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"
+        }
+      ],
+      "realmRoles": [
+        "shop-customer"
+      ]
+    },
+    {
+      "username": "merchant",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "merchant@shop.test",
+      "firstName": "Test",
+      "lastName": "Merchant",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Yc2fRt7vQk5DhLn0JxWs4E",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "shop-merchant"
+      ]
     }
-  ]
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "claims-customer",
+        "description": "Partner API: a policyholder"
+      },
+      {
+        "name": "claims-adjuster",
+        "description": "Partner API: a claims adjuster"
+      },
+      {
+        "name": "shop-customer",
+        "description": "Orders API: a shopper"
+      },
+      {
+        "name": "shop-merchant",
+        "description": "Orders API: shop staff"
+      }
+    ]
+  }
 }

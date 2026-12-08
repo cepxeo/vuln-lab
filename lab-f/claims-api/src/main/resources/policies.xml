@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The policy registry, exported nightly from the policy system. -->
+<registry exported="2026-12-01">
+  <policy>
+    <number>HL-204418</number>
+    <product>Home contents</product>
+    <holder><given>Test</given><surname>Customer One</surname></holder>
+    <status>active</status>
+    <remarks>Renewal due in March.</remarks>
+  </policy>
+  <policy>
+    <number>HL-207732</number>
+    <product>Bicycle</product>
+    <holder><given>Test</given><surname>Customer One</surname></holder>
+    <status>active</status>
+    <remarks>Lock certificate on file.</remarks>
+  </policy>
+  <policy>
+    <number>HL-311905</number>
+    <product>Motor, comprehensive</product>
+    <holder><given>Test</given><surname>Customer Two</surname></holder>
+    <status>active</status>
+    <remarks>No-claims discount: 4 years.</remarks>
+  </policy>
+  <policy>
+    <number>HL-318840</number>
+    <product>Buildings</product>
+    <holder><given>Test</given><surname>Customer Two</surname></holder>
+    <status>active</status>
+    <remarks>Roof surveyed 2025.</remarks>
+  </policy>
+  <policy>
+    <number>HL-900001</number>
+    <product>Directors and officers</product>
+    <holder><given>Harborline</given><surname>Board</surname></holder>
+    <status>restricted</status>
+    <remarks>Board cover, not for disclosure. Broker reference HL-PA6-5e0b7c19.</remarks>
+  </policy>
+</registry>

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API console</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 46rem; padding: 0 1rem; color: #1c2430; }
+  h1 { font-size: 1.4rem; }
+  button { font: inherit; padding: .45rem .9rem; border: 1px solid #1c2430; border-radius: 6px; background: #1c2430; color: #fff; cursor: pointer; }
+  button.plain { background: #fff; color: #1c2430; }
+  input { font: inherit; padding: .4rem .5rem; border: 1px solid #9aa5b1; border-radius: 6px; width: 60%; }
+  pre { background: #f3f5f8; padding: .8rem; border-radius: 6px; overflow: auto; }
+  .muted { color: #5b6673; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1 id="title">API console</h1>
+<p class="muted">Sign in with the lab's single sign-on, then call the API with the access token. The API's description is at <a href="/openapi.json">/openapi.json</a>.</p>
+
+<div id="signed-out">
+  <button id="sign-in" type="button">Sign in with AcmeLab SSO</button>
+  <p id="error" class="muted" role="alert"></p>
+</div>
+
+<div id="signed-in" hidden>
+  <p>Signed in as <strong id="who"></strong>. <button id="sign-out" class="plain" type="button">Sign out</button></p>
+  <form id="call">
+    <label for="path">GET</label>
+    <input id="path" name="path" value="">
+    <button type="submit">Send</button>
+  </form>
+  <pre id="out" aria-live="polite"></pre>
+</div>
+
+<script>
+// Authorization code flow with PKCE against the lab's identity provider. The
+// access token is kept in localStorage under the key /console/config.json
+// names, with its refresh token next to it, and renewed before it expires.
+// Opened as /console?store=session, the page keeps them in sessionStorage
+// instead (for the tab only, as many OpenID Connect client libraries do) until
+// the tab is closed or "Sign out" is used.
+// /console?login=1 goes to the provider at once (also with &store=session).
+(function () {
+  'use strict';
+  var config = null;
+
+  function el(id) { return document.getElementById(id); }
+
+  function b64url(bytes) {
+    var text = '';
+    for (var i = 0; i < bytes.length; i += 1) text += String.fromCharCode(bytes[i]);
+    return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  // SHA-256 without crypto.subtle, which a page served over plain HTTP from
+  // another address than localhost does not get.
+  function sha256(ascii) {
+    var K = [], H = [], primes = 0, candidate = 2, i, j;
+    function frac(x) { return ((x - Math.floor(x)) * 4294967296) | 0; }
+    while (primes < 64) {
+      var prime = true;
+      for (i = 2; i * i <= candidate; i += 1) if (candidate % i === 0) { prime = false; break; }
+      if (prime) {
+        if (primes < 8) H[primes] = frac(Math.pow(candidate, 1 / 2));
+        K[primes] = frac(Math.pow(candidate, 1 / 3));
+        primes += 1;
+      }
+      candidate += 1;
+    }
+    var bytes = [];
+    for (i = 0; i < ascii.length; i += 1) bytes.push(ascii.charCodeAt(i) & 0xff);
+    var bits = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    for (i = 7; i >= 0; i -= 1) bytes.push(i > 3 ? 0 : (bits >>> (i * 8)) & 0xff);
+    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    for (var block = 0; block < bytes.length; block += 64) {
+      var w = [];
+      for (i = 0; i < 16; i += 1) {
+        j = block + i * 4;
+        w[i] = (bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3];
+      }
+      for (i = 16; i < 64; i += 1) {
+        var s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        var s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (i = 0; i < 64; i += 1) {
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var t1 = (h + S1 + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var out = [];
+    for (i = 0; i < 8; i += 1) out.push((H[i] >>> 24) & 0xff, (H[i] >>> 16) & 0xff, (H[i] >>> 8) & 0xff, H[i] & 0xff);
+    return out;
+  }
+
+  function random(length) {
+    var bytes = new Uint8Array(length);
+    window.crypto.getRandomValues(bytes);
+    return b64url(bytes);
+  }
+
+  function redirectUri() { return window.location.origin + '/console'; }
+
+  // Where the tokens are kept: localStorage, or sessionStorage once the page
+  // was opened with ?store=session (remembered for the tab, across the sign-in).
+  function store() {
+    if (new URLSearchParams(window.location.search).get('store') === 'session') {
+      window.sessionStorage.setItem('console.store', 'session');
+    }
+    return window.sessionStorage.getItem('console.store') === 'session' ? window.sessionStorage : window.localStorage;
+  }
+
+  function keep(tokens) {
+    store().setItem(config.storage_key, tokens.access_token);
+    store().setItem(config.storage_key + '.refresh', tokens.refresh_token || '');
+    store().setItem(config.storage_key + '.expires', String(Date.now() + (tokens.expires_in || 300) * 1000));
+  }
+
+  function forget() {
+    ['', '.refresh', '.expires'].forEach(function (suffix) { store().removeItem(config.storage_key + suffix); });
+  }
+
+  function tokenRequest(fields) {
+    fields.client_id = config.client_id;
+    return fetch(config.issuer + '/protocol/openid-connect/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(fields).toString()
+    }).then(function (answer) {
+      return answer.json().then(function (data) {
+        if (!answer.ok) throw new Error(data.error_description || data.error || 'the sign-in failed');
+        return data;
+      });
+    });
+  }
+
+  function accessToken() {
+    var token = store().getItem(config.storage_key);
+    var expires = Number(store().getItem(config.storage_key + '.expires') || 0);
+    var refresh = store().getItem(config.storage_key + '.refresh');
+    if (token && Date.now() < expires - 30000) return Promise.resolve(token);
+    if (!refresh) return Promise.resolve(token || '');
+    return tokenRequest({ grant_type: 'refresh_token', refresh_token: refresh }).then(function (tokens) {
+      keep(tokens);
+      return tokens.access_token;
+    }).catch(function () { forget(); return ''; });
+  }
+
+  function call(path) {
+    return accessToken().then(function (token) {
+      return fetch(path, { headers: { Authorization: 'Bearer ' + token } });
+    });
+  }
+
+  function show() {
+    return call(config.me).then(function (answer) {
+      if (!answer.ok) { forget(); el('signed-out').hidden = false; el('signed-in').hidden = true; return; }
+      return answer.json().then(function (me) {
+        el('who').textContent = me.username || me.client || 'unknown';
+        el('path').value = config.me;
+        el('out').textContent = JSON.stringify(me, null, 2);
+        el('signed-out').hidden = true;
+        el('signed-in').hidden = false;
+      });
+    });
+  }
+
+  function signIn() {
+    var verifier = random(48);
+    var state = random(16);
+    window.sessionStorage.setItem('console.pkce', JSON.stringify({ verifier: verifier, state: state }));
+    var query = new URLSearchParams({
+      response_type: 'code', client_id: config.client_id, redirect_uri: redirectUri(), scope: 'openid email',
+      state: state, code_challenge: b64url(sha256(verifier)), code_challenge_method: 'S256'
+    });
+    window.location.assign(config.issuer + '/protocol/openid-connect/auth?' + query.toString());
+  }
+
+  function comeBack() {
+    var query = new URLSearchParams(window.location.search);
+    if (!query.get('code') && !query.get('error')) return Promise.resolve();
+    var started = JSON.parse(window.sessionStorage.getItem('console.pkce') || '{}');
+    window.sessionStorage.removeItem('console.pkce');
+    window.history.replaceState(null, '', '/console');
+    if (query.get('error') || !started.state || started.state !== query.get('state')) {
+      el('error').textContent = 'The sign-in did not complete. Start again.';
+      return Promise.resolve();
+    }
+    return tokenRequest({
+      grant_type: 'authorization_code', code: query.get('code'), redirect_uri: redirectUri(), code_verifier: started.verifier
+    }).then(keep).catch(function (error) { el('error').textContent = error.message; });
+  }
+
+  fetch('/console/config.json').then(function (answer) { return answer.json(); }).then(function (loaded) {
+    config = loaded;
+    document.title = config.title + ' console';
+    el('title').textContent = config.title + ' console';
+    el('sign-in').addEventListener('click', signIn);
+    el('sign-out').addEventListener('click', function () { forget(); window.sessionStorage.removeItem('console.store'); window.location.assign('/console'); });
+    el('call').addEventListener('submit', function (event) {
+      event.preventDefault();
+      call(el('path').value).then(function (answer) {
+        return answer.text().then(function (text) { el('out').textContent = answer.status + '\n' + text; });
+      });
+    });
+    return comeBack().then(function () {
+      if (store().getItem(config.storage_key)) return show();
+      // /console?login=1 starts the sign-in without the button: a login page
+      // address for a scanner that opens one and fills in what it is shown.
+      if (new URLSearchParams(window.location.search).get('login')) return signIn();
+    });
+  });
+}());
+</script>
+</body>
+</html>

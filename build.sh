@@ -14,7 +14,7 @@
 #   --tag <tag>                    another tag than the commit (local builds only)
 #
 # Names: claimdesk larder shopfront taskhub gateway echo edge kestrel stagehand
-#        zoo idp (built here; idp is Keycloak, pinned, plus the lab's realm),
+#        claims-api orders-api zoo idp (built here; idp is Keycloak, pinned, plus the lab's realm),
 #        geoserver metabase redis (upstream, pinned in their Dockerfile).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -23,7 +23,7 @@ REPO=appsec4u/vuln-lab
 PLATFORMS=linux/amd64,linux/arm64
 BUILDER=vuln-lab
 
-BUILT=(claimdesk larder shopfront taskhub gateway echo edge kestrel stagehand zoo idp)
+BUILT=(claimdesk larder shopfront taskhub gateway echo edge kestrel stagehand claims-api orders-api zoo idp)
 COPIED=(geoserver metabase redis)
 
 context_of() {
@@ -34,6 +34,7 @@ context_of() {
     edge) echo lab-c/edge ;;
     kestrel) echo lab-d/kestrel ;;
     stagehand) echo lab-e/stagehand ;;
+    claims-api|orders-api) echo "lab-f/$1" ;;
     zoo) echo zoo ;;
     idp) echo idp ;;
     geoserver) echo lab-a/geoserver ;;

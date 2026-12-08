@@ -5,7 +5,7 @@
 #   docker compose --profile lab-a --profile lab-c up -d    # any mix of profiles
 #   docker compose --profile zoo-smoke up -d                # needs ZOO_ADDRESS
 #
-# Profiles: lab-a, lab-b, lab-c, lab-d, lab-e, idp, zoo-smoke, zoo-all. Images come from
+# Profiles: lab-a, lab-b, lab-c, lab-d, lab-e, lab-f, idp, zoo-smoke, zoo-all. Images come from
 # appsec4u/vuln-lab (docker compose pull) or are built from this folder
 # (build.sh). The ground truth (ground_truth/*.yaml) names these ports; each can
 # be moved in .env.
@@ -172,8 +172,40 @@ services:
     mem_limit: 1g
     networks: [lab-e]
 
+  # -- Lab F: the API lab (GROUND_TRUTH-r6.md) ------------------------------------
+  # Two JSON APIs whose only way in is an access token of the identity provider
+  # below: start them with the idp profile and LAB_IDP_URL (run.sh lab-f does
+  # both). Their data is in memory and re-seeded at start: recreate the lab
+  # between scans.
+  claims-api:
+    <<: *restart
+    profiles: [lab-f]
+    image: appsec4u/vuln-lab:claims-api-${VULN_LAB_TAG:-latest}
+    build: ./lab-f/claims-api
+    environment:
+      - LAB_IDP_URL=${LAB_IDP_URL:-}
+    ports:
+      - "${CLAIMS_API_PORT:-8701}:5070"
+    pids_limit: 512
+    mem_limit: 768m
+    networks: [lab-f]
+
+  orders-api:
+    <<: *restart
+    profiles: [lab-f]
+    image: appsec4u/vuln-lab:orders-api-${VULN_LAB_TAG:-latest}
+    build: ./lab-f/orders-api
+    environment:
+      - LAB_IDP_URL=${LAB_IDP_URL:-}
+    ports:
+      - "${ORDERS_API_PORT:-8702}:5060"
+    pids_limit: 512
+    mem_limit: 512m
+    networks: [lab-f]
+
   # -- The identity provider (auth/README.md) -------------------------------------
-  # Keycloak with the lab's realm, for the labs started with LAB_AUTH=sso. It is
+  # Keycloak with the lab's realm, for the labs started with LAB_AUTH=sso and for
+  # Lab F, which has no other sign-in. It is
   # their sign-in host, not a scan target: nothing is planted in it. The apps and
   # the scanner's browser reach it at LAB_IDP_URL (this host's address and
   # IDP_PORT), so it needs no network of a lab: it sits on Docker's default
@@ -229,3 +261,11 @@ networks:
   lab-c:
   lab-d:
   lab-e:
+  # Lab F's APIs call the identity provider at this host's address (LAB_IDP_URL).
+  # A range Docker picks itself can be the one that address is in (seen with a
+  # WSL host in 172.25.0.0/16), and the provider is then out of reach: a small
+  # fixed range instead. LAB_F_SUBNET moves it.
+  lab-f:
+    ipam:
+      config:
+        - subnet: ${LAB_F_SUBNET:-10.213.7.0/24}
